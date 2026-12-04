@@ -1,0 +1,15 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.idea/
+*.swp
+
+# Dependencias y compilados (cada proyecto tiene además su propio .gitignore)
+node_modules/
+dist/
+
+# Variables de entorno
+.env
