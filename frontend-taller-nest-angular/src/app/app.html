@@ -1,0 +1,22 @@
+<header class="barra">
+  <div class="contenedor barra__fila">
+    <a class="marca navbar-brand" routerLink="/">Álbum</a>
+
+    <nav class="barra__acciones" aria-label="Cuenta">
+      @if (auth.autenticado()) {
+        @if (auth.correo(); as correo) {
+          <span class="barra__usuario">{{ correo }}</span>
+        }
+        <a class="btn btn-sm btn-primary" routerLink="/fotos/nueva">Nueva foto</a>
+        <button type="button" class="btn btn-sm btn-borde" (click)="auth.logout()">Salir</button>
+      } @else {
+        <a class="btn btn-sm btn-borde" routerLink="/login">Ingresar</a>
+        <a class="btn btn-sm btn-primary" routerLink="/registro">Crear cuenta</a>
+      }
+    </nav>
+  </div>
+</header>
+
+<main class="contenedor principal">
+  <router-outlet />
+</main>

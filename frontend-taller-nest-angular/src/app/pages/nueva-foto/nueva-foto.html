@@ -1,0 +1,126 @@
+<section>
+  <header class="galeria__cabecera">
+    <div>
+      <h1 class="titulo">Nueva foto</h1>
+      <p class="galeria__conteo">La foto queda a tu nombre y aparece al instante en la galería.</p>
+    </div>
+  </header>
+
+  <div class="editor">
+    <form class="panel" (ngSubmit)="guardar()">
+      <div>
+        <label class="form-label" for="titulo">Título</label>
+        <input id="titulo" class="form-control" name="titulo" [(ngModel)]="titulo" />
+      </div>
+
+      <div>
+        <label class="form-label" for="ruta">URL de la imagen</label>
+        <input
+          id="ruta"
+          class="form-control"
+          type="url"
+          name="ruta"
+          placeholder="https://picsum.photos/id/1015/600/400"
+          [ngModel]="ruta()"
+          (ngModelChange)="cambiarRuta($event)"
+        />
+      </div>
+
+      <div>
+        <label class="form-label" for="descripcion">Descripción <span class="text-body-secondary fw-normal">(opcional)</span></label>
+        <textarea
+          id="descripcion"
+          class="form-control"
+          name="descripcion"
+          rows="2"
+          [(ngModel)]="descripcion"
+        ></textarea>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-4">
+          <label class="form-label" for="calificacion">Calificación</label>
+          <input
+            id="calificacion"
+            class="form-control"
+            type="number"
+            name="calificacion"
+            min="0"
+            max="5"
+            step="0.1"
+            placeholder="0 a 5"
+            [(ngModel)]="calificacion"
+          />
+        </div>
+        <div class="col-sm-8">
+          <label class="form-label" for="etiquetas">Etiquetas</label>
+          <input
+            id="etiquetas"
+            class="form-control"
+            name="etiquetas"
+            placeholder="playa, cielo"
+            [(ngModel)]="etiquetas"
+          />
+          <p class="form-ayuda mb-0">Sepáralas con comas.</p>
+        </div>
+      </div>
+
+      @if (errores().length) {
+        <div class="aviso aviso--error" role="alert">
+          <p>La API rechazó la foto:</p>
+          <ul>
+            @for (error of errores(); track $index) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" [disabled]="enviando()">
+          {{ enviando() ? 'Guardando…' : 'Guardar foto' }}
+        </button>
+        <a class="btn btn-borde" routerLink="/">Cancelar</a>
+      </div>
+    </form>
+
+    <aside class="editor__vista" aria-label="Vista previa">
+      <div class="copia">
+        <figure class="copia__marco">
+          @if (rutaValida() && !vistaRota()) {
+            <img
+              #imagen
+              [src]="ruta().trim()"
+              [alt]="titulo() || 'Vista previa'"
+              (load)="imagen.classList.add('revelada')"
+              (error)="vistaRota.set(true)"
+            />
+          } @else {
+            <div class="copia__vacia">
+              {{ vistaRota() ? 'No se pudo cargar esa URL' : 'Pega una URL para ver la imagen' }}
+            </div>
+          }
+        </figure>
+        <div class="copia__pie">
+          <h2 class="copia__titulo">{{ titulo() || 'Sin título' }}</h2>
+          @if (calificacion() !== null) {
+            <span class="nota">
+              {{ calificacion() }}
+              <span class="nota__barra" aria-hidden="true">
+                <span [style.width.%]="(calificacion() ?? 0) * 20"></span>
+              </span>
+            </span>
+          }
+        </div>
+        @if (listaEtiquetas().length) {
+          <p class="copia__meta">
+            @for (etiqueta of listaEtiquetas(); track $index) {
+              <span class="etiqueta">{{ etiqueta }}</span>
+            }
+          </p>
+        }
+      </div>
+      <p class="editor__nota">Así se verá en la galería.</p>
+    </aside>
+  </div>
+</section>

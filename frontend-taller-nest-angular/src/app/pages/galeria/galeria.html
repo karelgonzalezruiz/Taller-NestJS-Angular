@@ -1,0 +1,169 @@
+<section>
+  <header class="galeria__cabecera">
+    <div>
+      <h1 class="titulo">Galería</h1>
+      <p class="galeria__conteo">
+        @if (cargando()) {
+          Cargando fotos…
+        } @else if (!error()) {
+          {{ total() }} {{ total() === 1 ? 'foto' : 'fotos' }}
+          @if (busquedaAplicada()) {
+            con «{{ busquedaAplicada() }}» en el título
+          }
+        }
+      </p>
+    </div>
+
+    <form class="buscador" role="search" (ngSubmit)="buscar()">
+      <div class="buscador__campo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          class="form-control"
+          type="search"
+          name="busqueda"
+          placeholder="Buscar por título"
+          aria-label="Buscar por título"
+          [(ngModel)]="busqueda"
+        />
+      </div>
+      <button class="btn btn-primary">Buscar</button>
+    </form>
+  </header>
+
+  @if (cargando()) {
+    <ul class="mesa" aria-hidden="true">
+      @for (i of esqueletos; track i) {
+        <li class="copia copia--esqueleto">
+          <div class="copia__marco"><div></div></div>
+          <div class="linea-esqueleto"></div>
+        </li>
+      }
+    </ul>
+  } @else if (error()) {
+    <div class="aviso aviso--error" role="alert">
+      <p>
+        <strong>{{ error() }}</strong>
+        Comprueba que el backend esté en marcha en <code>localhost:3000</code>.
+      </p>
+      <button type="button" class="btn btn-sm btn-borde mt-3" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else {
+    <ul class="mesa">
+      @for (foto of fotos(); track foto.id; let i = $index) {
+        <li class="copia" [style.--i]="i" animate.leave="copia--sale">
+          <figure class="copia__marco">
+            @if (imagenesRotas().has(foto.id)) {
+              <div class="copia__vacia">Imagen no disponible</div>
+            } @else {
+              <img
+                #imagen
+                [src]="foto.ruta"
+                [alt]="foto.titulo"
+                loading="lazy"
+                (load)="imagen.classList.add('revelada')"
+                (error)="marcarRota(foto.id)"
+              />
+            }
+          </figure>
+
+          <div class="copia__pie">
+            <h2 class="copia__titulo" [title]="foto.titulo">{{ foto.titulo }}</h2>
+            <span class="nota" [attr.aria-label]="'Calificación ' + foto.calificacion + ' de 5'">
+              {{ foto.calificacion | number: '1.1-1' }}
+              <span class="nota__barra" aria-hidden="true">
+                <span [style.width.%]="foto.calificacion * 20"></span>
+              </span>
+            </span>
+          </div>
+
+          @if (foto.album || foto.etiquetas.length) {
+            <p class="copia__meta">
+              @if (foto.album) {
+                <span class="copia__album">{{ foto.album.nombre }}</span>
+              }
+              @for (e of foto.etiquetas; track e.id) {
+                <span class="etiqueta">{{ e.texto }}</span>
+              }
+            </p>
+          }
+
+          @if (auth.autenticado()) {
+            <div class="copia__acciones">
+              @if (confirmando() === foto.id) {
+                <span class="confirmar">
+                  ¿Eliminar esta foto?
+                  <button type="button" class="btn-texto btn-texto--peligro" (click)="eliminar(foto)">
+                    Eliminar
+                  </button>
+                  <button type="button" class="btn-texto" (click)="confirmando.set(null)">Cancelar</button>
+                </span>
+              } @else {
+                <form class="calificar" (ngSubmit)="calificar(foto, nota.valueAsNumber)">
+                  <input
+                    #nota
+                    class="form-control form-control-sm"
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    [value]="foto.calificacion"
+                    [attr.aria-label]="'Nueva calificación para ' + foto.titulo"
+                  />
+                  <button class="btn btn-sm btn-borde">Calificar</button>
+                </form>
+                <button type="button" class="btn-texto btn-texto--peligro" (click)="confirmando.set(foto.id)">
+                  Eliminar
+                </button>
+              }
+            </div>
+          }
+
+          @if (avisos()[foto.id]; as aviso) {
+            <p class="copia__aviso" [class.copia__aviso--ok]="aviso.tipo === 'ok'" role="status">
+              {{ aviso.texto }}
+            </p>
+          }
+        </li>
+      } @empty {
+        <li class="vacio">
+          @if (busquedaAplicada()) {
+            <p>Ninguna foto tiene «{{ busquedaAplicada() }}» en el título.</p>
+            <button type="button" class="btn btn-borde" (click)="verTodas()">Ver todas las fotos</button>
+          } @else {
+            <p>Todavía no hay fotos en el álbum.</p>
+            @if (auth.autenticado()) {
+              <a class="btn btn-primary" routerLink="/fotos/nueva">Subir la primera foto</a>
+            } @else {
+              <a class="btn btn-borde" routerLink="/login">Ingresa para subir fotos</a>
+            }
+          }
+        </li>
+      }
+    </ul>
+
+    @if (totalPaginas() > 1) {
+      <nav class="paginas" aria-label="Paginación">
+        <button
+          type="button"
+          class="btn btn-borde"
+          [disabled]="pagina() === 1"
+          (click)="irAPagina(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button
+          type="button"
+          class="btn btn-borde"
+          [disabled]="pagina() === totalPaginas()"
+          (click)="irAPagina(pagina() + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  }
+</section>
