@@ -9,14 +9,26 @@ localhost:4200                        localhost:3000/api                localhos
 
 | Carpeta | Proyecto | Contenido |
 | --- | --- | --- |
-| [`backend-taller-nest-angular`](backend-taller-nest-angular) | `album-api` | API REST con NestJS, TypeORM y PostgreSQL. Su [README](backend-taller-nest-angular/README.md) detalla las rutas, los filtros, las validaciones y las pruebas |
+| [`backend-taller-nest-angular`](backend-taller-nest-angular) | `album-api` | API REST con NestJS, TypeORM y PostgreSQL |
 | [`frontend-taller-nest-angular`](frontend-taller-nest-angular) | `album-web` | Cliente web con Angular |
 
 ## Desarrollo del proyecto
 
-El desarrollo comenzó por la API. Primero se construyó el CRUD de fotos con PostgreSQL y después se incorporaron los álbumes, las etiquetas, los filtros, la paginación, la validación con DTOs y el manejo de errores. Luego se añadieron usuarios, registro, inicio de sesión con JWT, permisos por rol y la relación de cada foto con su autor. Cada una de estas etapas está descrita en el [README del backend](backend-taller-nest-angular/README.md).
+El desarrollo comenzó con la API de fotos: se definieron los datos de cada imagen, la conexión a PostgreSQL y las operaciones para crear, listar, consultar, actualizar y eliminar registros. Con ello, las fotos pasaron a guardarse en la base de datos y a conservarse al reiniciar el servidor.
 
-La etapa más reciente integra la API con un cliente web. Como el cliente se ejecuta en `localhost:4200` y la API en `localhost:3000`, el navegador los trata como orígenes distintos y aplica la política CORS. Por eso la API incorporó `helmet`, que agrega cabeceras HTTP de protección, y `enableCors`, que permite únicamente los orígenes indicados en la variable `CORS_ORIGIN`.
+Después se incorporaron los álbumes y las etiquetas para organizar las fotos. Se estableció la relación de un álbum con muchas fotos y la asociación de muchas fotos con muchas etiquetas. A partir de esas relaciones se añadieron la consulta de fotos de un álbum, el filtro por etiqueta, la búsqueda por título, el rango de calificación, la paginación y el orden de los resultados.
+
+Sobre esa base se añadieron los DTOs y la validación global para revisar los datos antes de llegar a los servicios. La API rechaza campos desconocidos, títulos vacíos, calificaciones fuera de rango, direcciones de imagen inválidas y parámetros de consulta incorrectos, con mensajes en español. La actualización parcial reutiliza las reglas de creación y conserva los valores que no se envían.
+
+La creación y edición de fotos también se ampliaron para recibir `albumId` y etiquetas como texto. Las etiquetas se normalizan, se reutilizan cuando ya existen y se crean cuando son nuevas, sin duplicarlas. Estas operaciones usan transacciones para revertir sus cambios si ocurre un error.
+
+Luego se completó el CRUD de álbumes con nombres únicos y se incorporó el manejo de errores de PostgreSQL: un nombre duplicado devuelve `409` y una referencia inexistente devuelve `400`. Al eliminar un álbum, sus fotos permanecen con `album: null`.
+
+Después se incorporaron usuarios, registro, inicio de sesión y consulta del perfil autenticado. Las contraseñas se guardan como hashes bcrypt y el login entrega un JWT con el identificador, correo y rol del usuario. Los guards globales comprueban primero la autenticación y después los permisos: las consultas de fotos son públicas, crear y editar exige sesión, y eliminar requiere el rol `admin`. El seed incorpora un administrador de prueba y las pruebas E2E verifican el flujo completo con PostgreSQL.
+
+A continuación se relacionó cada foto con su autor. Al crear una foto, la API la asigna al usuario que inició sesión, tomando su identificador del token. La edición quedó reservada al autor de la foto y a los administradores; cualquier otro usuario recibe `403`. Para obtener el usuario autenticado en los controladores se añadió el decorador `@UsuarioActual()`, y las pruebas E2E comprueban estos permisos con PostgreSQL.
+
+La etapa más reciente integra la API con un cliente web. Como el cliente se ejecuta en `localhost:4200` y la API en `localhost:3000`, el navegador los trata como orígenes distintos y aplica la política CORS. Por eso la API incorporó `helmet`, que agrega cabeceras HTTP de protección (`X-Content-Type-Options`, `Strict-Transport-Security`, `Content-Security-Policy`, entre otras), y `enableCors`, que permite únicamente los orígenes indicados en la variable `CORS_ORIGIN`. También se corrigió el seed, que usaba una imagen de Picsum inexistente (`id/150`).
 
 Sobre esa base se creó el proyecto Angular `album-web`. La URL de la API y los modelos (`Etiqueta`, `Foto`, `Pagina<T>` y `NuevaFoto`) reflejan el JSON que devuelve el backend. `AuthService` guarda el token en una signal y en `localStorage`, y expone `autenticado` como una signal computada para que la interfaz se actualice sola al iniciar o cerrar sesión. `FotosService` arma los filtros con `HttpParams` y ofrece las operaciones de listar, crear, actualizar y eliminar.
 
@@ -29,47 +41,183 @@ Por último se completó el reto de la sesión. Cada tarjeta permite cambiar la 
 ## Tecnologías
 
 - Node.js, TypeScript y npm en ambos proyectos.
-- NestJS 12, PostgreSQL y TypeORM para la API.
-- class-validator y class-transformer para validar los datos de entrada.
-- @nestjs/jwt y bcryptjs para los tokens y los hashes de contraseñas.
-- helmet y CORS para preparar la API para el navegador.
+- NestJS 12, PostgreSQL, TypeORM y el controlador `pg` para la API.
+- class-validator, class-transformer y @nestjs/mapped-types para validar los DTOs.
+- @nestjs/jwt y bcryptjs para tokens y hashes de contraseñas; @nestjs/config para cargar la configuración desde `.env`.
+- helmet para las cabeceras de seguridad y CORS de Express para el acceso desde el cliente web.
+- ES Modules en la API: las importaciones relativas utilizan la extensión `.js`.
 - Angular 22 con componentes standalone, signals y el control de flujo `@if` y `@for`.
 - `HttpClient` con interceptor funcional y guard funcional de rutas.
 - Bootstrap 5.3 como base de estilos, con una hoja de estilos propia y la tipografía Archivo.
-- Vitest en ambos proyectos y Supertest para las pruebas E2E de la API.
+- Vitest en ambos proyectos, Supertest para las pruebas E2E de la API, y Oxlint y Prettier para revisión y formato.
 
 ## Estructura
 
-Cada proyecto mantiene su propia configuración, dependencias y pruebas:
+Cada proyecto mantiene su propia configuración, dependencias y pruebas. En la API, la organización del código mantiene separados los módulos, los controladores, los servicios, los DTOs y las entidades:
 
 ```text
 .
 ├── backend-taller-nest-angular/
 │   ├── src/
-│   │   ├── auth/                  # Registro, login, JWT, guards y decoradores
-│   │   ├── fotos/                 # CRUD de fotos, etiquetas, filtros y paginación
-│   │   ├── albumes/               # CRUD de álbumes
-│   │   ├── usuarios/              # Entidad de usuario y administrador de prueba
-│   │   ├── common/                # Filtro de errores de PostgreSQL
-│   │   ├── main.ts                # helmet, CORS e inicio del servidor
-│   │   └── seed.ts                # Datos de ejemplo
-│   ├── test/                      # Pruebas E2E
-│   ├── api.http                   # Peticiones para REST Client
-│   ├── auth.http                  # Registro, login y permisos
-│   └── .env.example               # Plantilla de configuración
+│   │   ├── albumes/
+│   │   │   ├── dto/                    # CreateAlbumDto y UpdateAlbumDto
+│   │   │   ├── entities/album.entity.ts
+│   │   │   ├── albumes.controller.ts
+│   │   │   ├── albumes.service.ts
+│   │   │   └── albumes.module.ts
+│   │   ├── auth/
+│   │   │   ├── dto/                    # RegistroDto y LoginDto
+│   │   │   ├── auth.controller.ts      # Registro, login y perfil
+│   │   │   ├── auth.service.ts         # Hash bcrypt y firma de JWT
+│   │   │   ├── auth.module.ts          # Configuración de JWT y guards globales
+│   │   │   ├── auth.guard.ts           # Verificación del token Bearer
+│   │   │   ├── roles.guard.ts          # Autorización por rol
+│   │   │   ├── decorators.ts           # @Public(), @Roles() y @UsuarioActual()
+│   │   │   └── *.spec.ts               # Pruebas de autenticación, roles y rutas
+│   │   ├── fotos/
+│   │   │   ├── dto/                    # CreateFotoDto, UpdateFotoDto y QueryFotosDto
+│   │   │   ├── entities/               # foto.entity.ts y etiqueta.entity.ts
+│   │   │   ├── fotos.controller.ts
+│   │   │   ├── fotos.controller.spec.ts
+│   │   │   ├── fotos.service.ts
+│   │   │   └── fotos.module.ts
+│   │   ├── usuarios/
+│   │   │   ├── entities/usuario.entity.ts
+│   │   │   ├── usuarios.service.ts
+│   │   │   ├── usuarios.module.ts
+│   │   │   └── seed-admin.ts           # Administrador de prueba con bcrypt
+│   │   ├── common/typeorm-exception.filter.ts
+│   │   ├── configure-app.ts            # Prefijo, validación global y filtro de errores
+│   │   ├── app.module.ts               # Conexión a PostgreSQL y módulos de la API
+│   │   ├── main.ts                     # helmet, CORS e inicio del servidor
+│   │   └── seed.ts                     # Datos de ejemplo y administrador
+│   ├── test/
+│   │   ├── app.e2e-spec.ts             # Validaciones, CRUD, filtros y paginación
+│   │   ├── auth.e2e-spec.ts            # Autenticación, permisos y autoría
+│   │   └── metadata-plugin.ts          # Metadatos de decoradores para Vitest
+│   ├── api.http                        # Peticiones para REST Client
+│   ├── auth.http                       # Registro, login, perfil y permisos de fotos
+│   └── .env.example                    # Plantilla de configuración sin secretos reales
 ├── frontend-taller-nest-angular/
 │   └── src/
 │       ├── app/
-│       │   ├── api.config.ts      # URL base de la API
-│       │   ├── app.config.ts      # Router, HttpClient e interceptor
-│       │   ├── app.routes.ts      # Rutas; fotos/nueva usa el guard
-│       │   ├── core/              # auth-interceptor.ts y auth-guard.ts
-│       │   ├── models/foto.ts     # Interfaces de la respuesta de la API
-│       │   ├── services/          # AuthService y FotosService
-│       │   └── pages/             # galeria, login, registro y nueva-foto
-│       ├── index.html             # Bootstrap y tipografía
-│       └── styles.css             # Estilos globales y animaciones
+│       │   ├── api.config.ts           # URL base de la API
+│       │   ├── app.config.ts           # Router, HttpClient e interceptor
+│       │   ├── app.routes.ts           # Rutas; fotos/nueva usa el guard
+│       │   ├── core/                   # auth-interceptor.ts y auth-guard.ts
+│       │   ├── models/foto.ts          # Interfaces de la respuesta de la API
+│       │   ├── services/               # AuthService y FotosService
+│       │   └── pages/                  # galeria, login, registro y nueva-foto
+│       ├── index.html                  # Bootstrap y tipografía
+│       └── styles.css                  # Estilos globales y animaciones
 └── README.md
+```
+
+## Modelo de datos
+
+La entidad `Foto` contiene `id`, `titulo`, `descripcion`, `calificacion`, `ruta`, `fotografo`, `creadoEn` y `actualizadoEn`, además de las relaciones `album`, `etiquetas` y `autor`. La descripción y el fotógrafo son opcionales. La base conserva el valor predeterminado `0` para la calificación, pero el DTO de creación exige enviarla entre `0` y `5`.
+
+La entidad `Usuario` contiene `id`, `nombre` de hasta 80 caracteres, `email` único, `password`, `rol`, `createdAt` y la colección `fotos`. Los roles disponibles son `usuario` y `admin`; el registro asigna `usuario` de forma predeterminada. La contraseña usa un hash bcrypt con factor de costo `10`, se excluye de las consultas habituales mediante `select: false` y no se devuelve al registrar un usuario ni al consultar su perfil.
+
+### Relaciones
+
+- **Álbum y fotos (1:N):** un `Album` tiene `id`, `nombre` único y la colección `fotos`. Cada foto puede pertenecer a un álbum o tener la relación en `null`. Al eliminar un álbum, sus fotos se conservan y la relación queda en `null`.
+- **Fotos y etiquetas (N:M):** una `Etiqueta` tiene `id`, `texto` único y su colección `fotos`. Una foto puede tener varias etiquetas y una etiqueta puede estar asociada a varias fotos. La tabla intermedia `foto_etiquetas` registra estas asociaciones usando las columnas `fotoId` y `etiqueta_id`.
+- **Usuario y fotos (1:N):** cada foto guarda a su autor en la columna `autorId` y un usuario puede ser autor de muchas fotos. El autor se asigna al crear la foto con el usuario del token. Al eliminar un usuario, sus fotos se conservan con `autor: null`.
+
+El listado y la consulta individual de fotos cargan el álbum, las etiquetas y el autor. Como estas consultas son públicas, del autor solo se devuelven `id` y `nombre`; el correo no se muestra. La consulta de fotos de un álbum devuelve el objeto del álbum con su colección `fotos`.
+
+## Rutas de la API
+
+Todas las rutas comienzan con `/api`.
+
+| Método | Ruta | Descripción | Acceso | Respuestas |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/auth/registro` | Registra un usuario sin devolver la contraseña | Público | `201`, `400`, `409` |
+| `POST` | `/api/auth/login` | Valida credenciales y devuelve `access_token` | Público | `200`, `400`, `401` |
+| `GET` | `/api/auth/perfil` | Consulta los datos del usuario autenticado | Sesión | `200`, `401` |
+| `GET` | `/api/fotos` | Lista fotos con filtros y paginación | Público | `200`, `400` |
+| `GET` | `/api/fotos/:id` | Consulta una foto con su álbum, etiquetas y autor | Público | `200`, `400`, `404` |
+| `POST` | `/api/fotos` | Crea una foto con álbum y etiquetas opcionales; el autor es el usuario del token | Sesión | `201`, `400`, `401` |
+| `PATCH` | `/api/fotos/:id` | Actualiza los campos enviados | Autor o `admin` | `200`, `400`, `401`, `403`, `404` |
+| `DELETE` | `/api/fotos/:id` | Elimina una foto, sin cuerpo de respuesta | `admin` | `204`, `400`, `401`, `403`, `404` |
+| `GET` | `/api/albumes` | Lista los álbumes ordenados por `id` | Público | `200` |
+| `GET` | `/api/albumes/:id` | Consulta un álbum | Público | `200`, `400`, `404` |
+| `GET` | `/api/albumes/:id/fotos` | Consulta un álbum con sus fotos | Público | `200`, `400`, `404` |
+| `POST` | `/api/albumes` | Crea un álbum con nombre único | Público | `201`, `400`, `409` |
+| `PATCH` | `/api/albumes/:id` | Actualiza el nombre de un álbum | Público | `200`, `400`, `404`, `409` |
+| `DELETE` | `/api/albumes/:id` | Elimina un álbum y conserva sus fotos, sin cuerpo de respuesta | Público | `204`, `400`, `404` |
+
+El controlador de álbumes tiene `@Public()` a nivel de clase, por lo que todas sus rutas mantienen el acceso público. Los identificadores de ruta pasan por `ParseIntPipe`: un valor como `abc` devuelve `400`. Si la foto o el álbum solicitado no existe, la API devuelve `404`.
+
+### Autenticación y roles
+
+`AuthModule` registra `AuthGuard` y `RolesGuard` como `APP_GUARD`, en ese orden. `@Public()` permite omitir la verificación del token y `@Roles(Rol.ADMIN)` restringe una ruta a administradores. Las rutas protegidas reciben el JWT en la cabecera:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+`AuthGuard` verifica la firma y la expiración, y guarda el payload en `request.usuario`. Este contiene `sub` (id del usuario), `email`, `rol`, `iat` y `exp`. La consulta del perfil usa `sub` para buscar al usuario en la base de datos. `RolesGuard` consulta el rol del payload para decidir si permite la operación.
+
+El decorador `@UsuarioActual()`, creado con `createParamDecorator`, entrega ese payload como parámetro de los métodos del controlador, sin repetir `request.usuario`. Lo usan la consulta del perfil y las rutas para crear y editar fotos. Al crear, el servicio asigna `autor: { id: usuario.sub }`. Al editar, compara el autor de la foto con `sub` y, si el usuario no es el autor ni tiene el rol `admin`, lanza `ForbiddenException` antes de aplicar cambios.
+
+La ausencia del token produce `401` con `Token no proporcionado`; un token inválido o expirado produce `401` con `Token inválido o expirado`. El login con credenciales incorrectas devuelve `401` con `Credenciales incorrectas`. Si el token es válido pero el rol no alcanza, la respuesta es `403` con `No tienes permiso para esta acción`. Editar una foto ajena sin ser administrador devuelve `403` con `Solo el autor de la foto o un administrador puede editarla`.
+
+### Validación de los cuerpos
+
+`CreateFotoDto`, `UpdateFotoDto`, `CreateAlbumDto`, `UpdateAlbumDto`, `RegistroDto` y `LoginDto` definen los datos aceptados. El `ValidationPipe` global transforma las consultas, valida las reglas y rechaza campos desconocidos con `400`. Los mensajes de validación se devuelven como una lista; las reglas de fotos y álbumes tienen mensajes en español.
+
+- Para crear una foto se necesitan `titulo` no vacío de hasta 100 caracteres, `calificacion` numérica entre `0` y `5` y `ruta` con una URL válida `http` o `https`.
+- `descripcion` y `fotografo` son opcionales. `albumId` debe ser un entero positivo que corresponda a un álbum existente; se puede omitir o enviar `null` para una foto sin álbum. El autor no se envía en el cuerpo: `autor` o `autorId` se rechazan como campos no permitidos.
+- `etiquetas` recibe un arreglo de textos no vacíos de hasta 30 caracteres. Se recortan los espacios, se convierten a minúsculas y se eliminan los duplicados. Las etiquetas existentes se reutilizan y las nuevas se crean.
+- En `PATCH`, `PartialType` permite omitir campos sin modificar los valores guardados. Si se envían etiquetas, reemplazan las asociaciones anteriores; `[]` las vacía. `albumId: null` quita el álbum, y `null` permite vaciar la descripción o el fotógrafo. Título, calificación, ruta y etiquetas no aceptan `null`.
+- Para un álbum se requiere un nombre no vacío de hasta 80 caracteres. Se recortan sus espacios y la base impide repetirlo, tanto al crear como al editar.
+- Para registrar un usuario se necesitan `nombre` no vacío de hasta 80 caracteres, `email` válido y `password` de texto no vacío. El login requiere `email` y `password`; enviar un `rol` en el registro se rechaza como campo no permitido. Repetir un correo registrado devuelve `409`.
+
+La creación y edición de fotos usan transacciones: un error de referencia revierte también las etiquetas creadas durante esa petición. El filtro de PostgreSQL responde `400` si el álbum no existe y `409` si se repite un nombre de álbum.
+
+### Filtros del listado de fotos
+
+| Parámetro | Valor predeterminado | Comportamiento |
+| --- | --- | --- |
+| `min` | `0` | Calificación mínima incluida, entre `0` y `5` |
+| `max` | `5` | Calificación máxima incluida, entre `0` y `5` |
+| `q` | Sin filtro | Busca una coincidencia parcial en el título, sin distinguir mayúsculas y minúsculas |
+| `page` | `1` | Página solicitada, entero mayor que cero |
+| `limit` | `10` | Cantidad de fotos por página, entero entre `1` y `50` |
+| `etiqueta` | Sin filtro | Filtra por el texto exacto de una etiqueta |
+| `orden` | Por `id` ascendente | Acepta `asc` o `desc` para ordenar por calificación, con desempate por `id` ascendente |
+
+Los filtros se pueden combinar. Se eliminan los espacios al inicio y al final de `q` y `etiqueta`; si quedan vacíos, no se aplican. Un rango con `min > max`, calificaciones fuera de `0` a `5`, una página menor que uno, un límite fuera de `1` a `50`, un valor numérico inválido, un campo desconocido o un `orden` distinto de `asc` y `desc` devuelve `400`.
+
+```text
+GET /api/fotos?min=3&max=5&q=Foto&page=1&limit=5&etiqueta=playa&orden=desc
+```
+
+El listado devuelve la página de resultados junto con los datos de paginación. `total` es la cantidad de fotos que cumplen los filtros antes de aplicar la paginación:
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "titulo": "Foto 1",
+      "descripcion": null,
+      "calificacion": 4.3,
+      "ruta": "https://picsum.photos/id/10/600/400",
+      "fotografo": null,
+      "creadoEn": "2026-11-25T05:00:00.000Z",
+      "actualizadoEn": "2026-11-25T05:00:00.000Z",
+      "album": { "id": 1, "nombre": "Viajes" },
+      "etiquetas": [{ "id": 1, "texto": "playa" }],
+      "autor": { "id": 1, "nombre": "Administrador" }
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 5
+}
 ```
 
 ## Cliente web
@@ -117,14 +265,14 @@ La interfaz incluye animaciones que responden a lo que ocurre en la página. Las
    | `PORT` | Puerto HTTP; usa `3000` si se omite |
    | `CORS_ORIGIN` | Orígenes que pueden llamar a la API, separados por comas; usa `http://localhost:4200` si se omite |
 
+   `ConfigModule` carga estas variables desde `.env`. El archivo `.env` está excluido de Git.
+
 4. Cargar los datos de ejemplo e iniciar la API:
 
    ```bash
    npm run seed
    npm run start:dev
    ```
-
-   El seed crea 3 álbumes, 6 etiquetas, 20 fotos y un administrador con correo `admin@album.com` y contraseña `Admin12345`. **Este comando reinicia las tablas de fotos, álbumes y etiquetas.**
 
 5. En otra terminal, instalar las dependencias del cliente e iniciarlo:
 
@@ -134,18 +282,97 @@ La interfaz incluye animaciones que responden a lo que ocurre en la página. Las
    npm start
    ```
 
-La aplicación queda disponible en `http://localhost:4200` y la API en `http://localhost:3000/api`. La dirección de la API que usa el cliente está en `frontend-taller-nest-angular/src/app/api.config.ts`.
+La aplicación queda disponible en `http://localhost:4200` y la API en `http://localhost:3000/api`. La raíz `/` de la API responde `404`. La dirección de la API que usa el cliente está en `frontend-taller-nest-angular/src/app/api.config.ts`.
+
+`autoLoadEntities: true` registra las entidades declaradas por los módulos. `synchronize: true` crea o ajusta las tablas al iniciar: esta configuración es para desarrollo, ya que puede modificar o eliminar datos.
+
+### Datos de ejemplo
+
+`npm run seed` reinicia las tablas `foto_etiquetas`, `fotos`, `etiquetas` y `albumes`, incluidos sus identificadores. Después crea:
+
+- 3 álbumes: Viajes, Guayaquil y Naturaleza.
+- 6 etiquetas: playa, ciudad, noche, cielo, montaña y río.
+- 20 fotos con calificación aleatoria entre `0` y `5`, imagen de Picsum, un álbum, una o dos etiquetas distintas y el administrador como autor.
+- Un administrador de prueba con correo `admin@album.com`, contraseña `Admin12345` y rol `admin`. La contraseña se guarda con bcrypt. Si el correo ya existe, el seed actualiza esa cuenta sin duplicarla; los demás usuarios se conservan.
+
+**Este comando elimina los datos existentes y debe usarse únicamente para reiniciar los datos de prueba.**
 
 ## Pruebas
 
+### Peticiones HTTP
+
+Los archivos `.http` de la API se abren en VS Code con la extensión REST Client y cada petición se ejecuta con **Send Request**, manteniendo el servidor iniciado. Sus peticiones se ejecutan en orden.
+
+El archivo `auth.http` comprueba el flujo de autenticación y permisos. Usa respuestas con nombre para reutilizar el correo registrado, los tokens y el identificador de una foto creada para la prueba, y elimina únicamente esa foto:
+
+| Comprobación | Resultado esperado |
+| --- | --- |
+| Crear foto sin token | `401` |
+| Registrar un usuario | `201`, sin contraseña en la respuesta |
+| Registrar el mismo correo | `409` |
+| Iniciar sesión | `200` con `access_token` |
+| Consultar el perfil y crear una foto con sesión | `200` y `201`, con el usuario como autor |
+| Editar la foto propia | `200` |
+| Registrar e iniciar sesión con otro usuario | `201` y `200` |
+| Editar la foto ajena con el otro usuario | `403` |
+| Enviar `autor` en el cuerpo al crear | `400` |
+| Eliminar la foto con el token del primer usuario | `403` |
+| Iniciar sesión como administrador y editar la foto ajena | `200` y `200`, con el mismo autor |
+| Eliminar esa foto como administrador | `204` sin cuerpo |
+| Consultar la foto eliminada | `404` |
+
+El archivo `api.http` conserva las comprobaciones de validaciones, relaciones, filtros y CRUD de álbumes, con un login de administrador para las operaciones protegidas de fotos.
+
+### Consultas desde PowerShell
+
+Con el servidor y PostgreSQL en ejecución, también se pueden realizar las consultas desde PowerShell:
+
+```powershell
+# Listado, filtros, paginación y orden
+curl.exe http://localhost:3000/api/fotos
+curl.exe "http://localhost:3000/api/fotos?min=3&max=5&page=1&limit=3"
+curl.exe "http://localhost:3000/api/fotos?q=Foto%201"
+curl.exe "http://localhost:3000/api/fotos?etiqueta=playa&orden=desc"
+
+# Álbumes y sus fotos
+curl.exe http://localhost:3000/api/albumes
+curl.exe http://localhost:3000/api/albumes/1/fotos
+
+# Ejemplos de errores 400 y 404
+curl.exe -i "http://localhost:3000/api/fotos?min=5&max=2"
+curl.exe -i http://localhost:3000/api/fotos/abc
+curl.exe -i http://localhost:3000/api/fotos/999999
+```
+
+Los resultados dependen de los datos existentes: el seed asigna calificaciones, álbumes y etiquetas aleatoriamente, por lo que los registros y los totales pueden variar entre cargas.
+
+### Pruebas automatizadas
+
 | Proyecto | Comando | Uso |
 | --- | --- | --- |
-| API | `npm test` | Pruebas unitarias de controladores, guards y servicios |
-| API | `npm run test:e2e` | Flujo completo con PostgreSQL: CRUD, validación, autenticación y permisos |
+| API | `npm test` | Pruebas unitarias y de integración HTTP con servicios o repositorios simulados |
+| API | `npm run test:cov` | Pruebas unitarias con cobertura |
+| API | `npm run test:e2e` | Pruebas de extremo a extremo con PostgreSQL |
+| API | `npm run test:e2e -- auth` | Solo el seed de administrador y el flujo E2E de autenticación y roles |
 | Cliente | `npm test` | Pruebas unitarias de componentes, servicios, interceptor y guard |
-| Cliente | `npm run build` | Compilación de producción en `dist/album-web` |
+
+Las pruebas unitarias de la API comprueban el filtro de errores, los servicios de autenticación, los guards globales, el decorador `@UsuarioActual()` y los permisos de las rutas de autenticación y fotos. Cubren hashes bcrypt, JWT válidos, inválidos y expirados, y respuestas `401` y `403`.
+
+Las E2E de `test/app.e2e-spec.ts` verifican validaciones, CRUD de fotos y álbumes, etiquetas, transacciones y regresiones de filtros, orden y paginación. Las de `test/auth.e2e-spec.ts` usan los módulos reales de autenticación y fotos: comprueban el seed de administrador sin duplicados, registro, correo duplicado, login, perfil sin contraseña, eliminación según el rol, autor asignado al crear y edición permitida solo al autor o a un administrador.
+
+Las E2E usan un esquema temporal con un identificador único que se elimina al terminar; no usan las tablas de desarrollo. Por defecto se conectan a la instalación local de PostgreSQL; se puede elegir otra conexión con `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD` y `TEST_DB_NAME`.
 
 La integración también se puede comprobar desde las herramientas de desarrollo del navegador, en la pestaña Red. Después de iniciar sesión, las peticiones llevan la cabecera `Authorization: Bearer ...`, y las respuestas de la API incluyen `Access-Control-Allow-Origin: http://localhost:4200` junto con las cabeceras de helmet, como `X-Content-Type-Options: nosniff`.
+
+## Compilación y formato
+
+| Proyecto | Comando | Uso |
+| --- | --- | --- |
+| API | `npm run build` | Compila el proyecto |
+| API | `npm run lint` | Revisa el código con Oxlint y análisis de tipos |
+| API | `npm run format` | Aplica Prettier a `src` y `test` |
+| Cliente | `npm run build` | Compilación de producción en `dist/album-web` |
+
 ## Referencias
 
 - NestJS, CORS: <https://docs.nestjs.com/security/cors>
