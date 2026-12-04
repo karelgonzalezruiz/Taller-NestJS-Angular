@@ -36,7 +36,13 @@ El token se adjunta a cada petición mediante un interceptor funcional, registra
 
 La galería carga las fotos al iniciar, permite buscar por título y muestra el botón Eliminar solo con sesión. Si un usuario sin rol `admin` intenta eliminar, la API responde `403` y la tarjeta muestra el aviso. El formulario de nueva foto no repite las reglas del servidor: muestra los mensajes de class-validator tal como los devuelve el `ValidationPipe` de NestJS.
 
-Por último se completó el reto de la sesión. Cada tarjeta permite cambiar la calificación mediante `PATCH /api/fotos/:id` sin recargar la página; la galería se pagina con los botones Anterior y Siguiente, calculando el total de páginas con `total` y `limit`; y la página `/registro` crea la cuenta con `POST /api/auth/registro` e inicia sesión automáticamente.
+Con la integración funcionando se completó el reto de esa etapa. Cada tarjeta permite cambiar la calificación mediante `PATCH /api/fotos/:id` sin recargar la página; la galería se pagina con los botones Anterior y Siguiente, calculando el total de páginas con `total` y `limit`; y la página `/registro` crea la cuenta con `POST /api/auth/registro` e inicia sesión automáticamente.
+
+La última etapa preparó el proyecto para producción. La API se documentó con Swagger: el plugin de `@nestjs/swagger` lee los DTOs y las reglas de class-validator, `@ApiTags()` agrupa las rutas de cada controlador y `@ApiBearerAuth()` marca con un candado las que piden token. La documentación queda en `/docs`, con el botón **Authorize** para probar las rutas protegidas pegando el JWT.
+
+La configuración común de la aplicación (prefijo, helmet, CORS, `ValidationPipe` y filtro de errores) se reunió en la función `configurarApp()` de `app.setup.ts`, que usan tanto `main.ts` como las pruebas. Así las pruebas e2e se ejecutan con las mismas reglas que producción. Sobre esa base se añadió `test/fotos.e2e-spec.ts`, que levanta la aplicación completa con el seed cargado e inicia sesión como administrador para comprobar los códigos `200`, `201`, `204`, `400`, `401` y `404`.
+
+La conexión a PostgreSQL dejó de estar escrita en `app.module.ts`: ahora `src/config/database.ts` la arma a partir de `DATABASE_URL` o de las variables `DB_*`. En producción se desactiva `synchronize` y la estructura se aplica con migraciones; la migración `Inicial` se generó con la CLI de TypeORM sobre una base vacía y se ejecuta automáticamente al arrancar. Por último, la base se publicó en Neon, la API en Render como Web Service y el cliente como sitio estático, que usa la URL pública de la API mediante los *environments* de Angular.
 
 ## Tecnologías
 
@@ -45,11 +51,13 @@ Por último se completó el reto de la sesión. Cada tarjeta permite cambiar la 
 - class-validator, class-transformer y @nestjs/mapped-types para validar los DTOs.
 - @nestjs/jwt y bcryptjs para tokens y hashes de contraseñas; @nestjs/config para cargar la configuración desde `.env`.
 - helmet para las cabeceras de seguridad y CORS de Express para el acceso desde el cliente web.
+- @nestjs/swagger para la documentación OpenAPI, y la CLI de TypeORM con dotenv para las migraciones.
 - ES Modules en la API: las importaciones relativas utilizan la extensión `.js`.
 - Angular 22 con componentes standalone, signals y el control de flujo `@if` y `@for`.
 - `HttpClient` con interceptor funcional y guard funcional de rutas.
 - Bootstrap 5.3 como base de estilos, con una hoja de estilos propia y la tipografía Archivo.
 - Vitest en ambos proyectos, Supertest para las pruebas E2E de la API, y Oxlint y Prettier para revisión y formato.
+- Neon para PostgreSQL en la nube y Render para publicar la API y el cliente.
 
 ## Estructura
 
@@ -87,27 +95,33 @@ Cada proyecto mantiene su propia configuración, dependencias y pruebas. En la A
 │   │   │   ├── usuarios.module.ts
 │   │   │   └── seed-admin.ts           # Administrador de prueba con bcrypt
 │   │   ├── common/typeorm-exception.filter.ts
-│   │   ├── configure-app.ts            # Prefijo, validación global y filtro de errores
-│   │   ├── app.module.ts               # Conexión a PostgreSQL y módulos de la API
-│   │   ├── main.ts                     # helmet, CORS e inicio del servidor
+│   │   ├── config/database.ts          # Conexión con DATABASE_URL o DB_*, synchronize y migraciones
+│   │   ├── migrations/                 # Migración Inicial generada con la CLI de TypeORM
+│   │   ├── app.setup.ts                # configurarApp(): prefijo, helmet, CORS, validación y errores
+│   │   ├── app.module.ts               # Módulos de la API y conexión a PostgreSQL
+│   │   ├── data-source.ts              # DataSource para la CLI de TypeORM
+│   │   ├── main.ts                     # configurarApp, Swagger en /docs e inicio del servidor
 │   │   └── seed.ts                     # Datos de ejemplo y administrador
 │   ├── test/
 │   │   ├── app.e2e-spec.ts             # Validaciones, CRUD, filtros y paginación
 │   │   ├── auth.e2e-spec.ts            # Autenticación, permisos y autoría
+│   │   ├── fotos.e2e-spec.ts           # Aplicación completa con el seed: 200, 201, 204, 400, 401 y 404
 │   │   └── metadata-plugin.ts          # Metadatos de decoradores para Vitest
 │   ├── api.http                        # Peticiones para REST Client
 │   ├── auth.http                       # Registro, login, perfil y permisos de fotos
+│   ├── nest-cli.json                   # Plugin de Swagger
 │   └── .env.example                    # Plantilla de configuración sin secretos reales
 ├── frontend-taller-nest-angular/
 │   └── src/
 │       ├── app/
-│       │   ├── api.config.ts           # URL base de la API
+│       │   ├── api.config.ts           # URL base de la API, tomada del environment
 │       │   ├── app.config.ts           # Router, HttpClient e interceptor
 │       │   ├── app.routes.ts           # Rutas; fotos/nueva usa el guard
 │       │   ├── core/                   # auth-interceptor.ts y auth-guard.ts
 │       │   ├── models/foto.ts          # Interfaces de la respuesta de la API
 │       │   ├── services/               # AuthService y FotosService
 │       │   └── pages/                  # galeria, login, registro y nueva-foto
+│       ├── environments/               # URL de la API en desarrollo y en producción
 │       ├── index.html                  # Bootstrap y tipografía
 │       └── styles.css                  # Estilos globales y animaciones
 └── README.md
@@ -248,9 +262,7 @@ La interfaz incluye animaciones que responden a lo que ocurre en la página. Las
    CREATE DATABASE album;
    ```
 
-2. Revisar la conexión en `backend-taller-nest-angular/src/app.module.ts`. Actualmente usa `localhost`, puerto `5432`, usuario `postgres` y base de datos `album`. Ajustar el usuario y la contraseña según la instalación local.
-
-3. Instalar las dependencias de la API y crear su `.env` a partir de la plantilla, reemplazando el valor de `JWT_SECRET` por una clave propia:
+2. Instalar las dependencias de la API y crear su `.env` a partir de la plantilla. Ajustar `DB_PASSWORD` a la instalación local y reemplazar el valor de `JWT_SECRET` por una clave propia:
 
    ```powershell
    cd backend-taller-nest-angular
@@ -260,21 +272,24 @@ La interfaz incluye animaciones que responden a lo que ocurre en la página. Las
 
    | Variable | Uso |
    | --- | --- |
+   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL local; por defecto `localhost`, `5432` y la base `album` |
+   | `DATABASE_URL` | Cadena de conexión única con SSL, usada en la nube; si existe, reemplaza a las variables `DB_*` |
+   | `NODE_ENV` | Con `production` desactiva `synchronize` y aplica las migraciones pendientes al arrancar |
    | `JWT_SECRET` | Clave para firmar y verificar tokens; es obligatoria |
    | `JWT_EXPIRES_IN` | Duración de los tokens; usa `1h` si se omite |
    | `PORT` | Puerto HTTP; usa `3000` si se omite |
    | `CORS_ORIGIN` | Orígenes que pueden llamar a la API, separados por comas; usa `http://localhost:4200` si se omite |
 
-   `ConfigModule` carga estas variables desde `.env`. El archivo `.env` está excluido de Git.
+   `ConfigModule` carga estas variables desde `.env` y `src/config/database.ts` arma con ellas la conexión. El archivo `.env` está excluido de Git.
 
-4. Cargar los datos de ejemplo e iniciar la API:
+3. Cargar los datos de ejemplo e iniciar la API:
 
    ```bash
    npm run seed
    npm run start:dev
    ```
 
-5. En otra terminal, instalar las dependencias del cliente e iniciarlo:
+4. En otra terminal, instalar las dependencias del cliente e iniciarlo:
 
    ```bash
    cd frontend-taller-nest-angular
@@ -282,9 +297,11 @@ La interfaz incluye animaciones que responden a lo que ocurre en la página. Las
    npm start
    ```
 
-La aplicación queda disponible en `http://localhost:4200` y la API en `http://localhost:3000/api`. La raíz `/` de la API responde `404`. La dirección de la API que usa el cliente está en `frontend-taller-nest-angular/src/app/api.config.ts`.
+La aplicación queda disponible en `http://localhost:4200`, la API en `http://localhost:3000/api` y su documentación en `http://localhost:3000/docs`. La raíz `/` de la API responde `404`.
 
-`autoLoadEntities: true` registra las entidades declaradas por los módulos. `synchronize: true` crea o ajusta las tablas al iniciar: esta configuración es para desarrollo, ya que puede modificar o eliminar datos.
+El cliente toma la dirección de la API de los *environments* de Angular: `src/environments/environment.development.ts` apunta a `http://localhost:3000/api` y se usa con `npm start`; `src/environments/environment.ts` contiene la URL pública y se usa en la compilación de producción.
+
+`autoLoadEntities: true` registra las entidades declaradas por los módulos. En desarrollo, `synchronize` crea o ajusta las tablas al iniciar; en producción se desactiva y la estructura de la base se aplica únicamente con migraciones.
 
 ### Datos de ejemplo
 
@@ -296,6 +313,59 @@ La aplicación queda disponible en `http://localhost:4200` y la API en `http://l
 - Un administrador de prueba con correo `admin@album.com`, contraseña `Admin12345` y rol `admin`. La contraseña se guarda con bcrypt. Si el correo ya existe, el seed actualiza esa cuenta sin duplicarla; los demás usuarios se conservan.
 
 **Este comando elimina los datos existentes y debe usarse únicamente para reiniciar los datos de prueba.**
+
+## Documentación con Swagger
+
+Con la API en marcha, la documentación queda en `http://localhost:3000/docs` y la especificación OpenAPI en `http://localhost:3000/docs-json`. El plugin de `@nestjs/swagger`, activado en `nest-cli.json`, genera el esquema de cada DTO a partir de sus tipos y de las reglas de class-validator, por lo que no hace falta repetir cada campo. `UpdateFotoDto` y `UpdateAlbumDto` usan `PartialType` de `@nestjs/swagger` para que también se documenten.
+
+Las rutas se agrupan en `fotos`, `albumes` y `auth`. Las que piden token muestran un candado: para probarlas se inicia sesión con `POST /api/auth/login`, se copia el `access_token`, se pulsa **Authorize**, se pega el token y luego se usa **Try it out** en la ruta deseada.
+
+## Migraciones
+
+En desarrollo, `synchronize` mantiene las tablas al día con las entidades. En producción esa opción se desactiva, porque compara entidades y base y la altera sin dejar historial: renombrar una columna, por ejemplo, puede borrar sus datos. En su lugar, cada cambio de estructura es un archivo en `src/migrations` con un método `up()` para aplicarlo y `down()` para revertirlo.
+
+La CLI de TypeORM trabaja sobre el código compilado y usa el `DataSource` de `src/data-source.ts`, que carga el `.env` con dotenv:
+
+| Comando | Uso |
+| --- | --- |
+| `npm run migration:generate -- src/migrations/<Nombre>` | Compara las entidades con la base y genera una migración con los cambios |
+| `npm run migration:run` | Aplica las migraciones pendientes y las registra en la tabla `migrations` |
+
+La migración `Inicial` crea el tipo `usuarios_rol_enum`, las tablas `usuarios`, `albumes`, `fotos`, `etiquetas` y `foto_etiquetas`, sus índices y sus claves foráneas. Se generó sobre una base vacía, ya que sobre una base creada por `synchronize` no habría diferencias que generar. Con `NODE_ENV=production`, `migrationsRun` aplica las migraciones pendientes cada vez que la API arranca.
+
+## Despliegue
+
+La aplicación se publica con servicios que tienen planes gratuitos: PostgreSQL en Neon, la API como Web Service en Render y el cliente como Static Site en Render, todos a partir de este repositorio.
+
+1. **Base de datos.** En Neon se crea un proyecto con la base `album` y se copia su cadena de conexión, con la forma `postgresql://usuario:clave@ep-xxxx.neon.tech/album?sslmode=require`.
+
+2. **API.** En Render se crea un Web Service conectado al repositorio con esta configuración:
+
+   | Opción | Valor |
+   | --- | --- |
+   | Root Directory | `backend-taller-nest-angular` |
+   | Build Command | `npm install --include=dev && npm run build` |
+   | Start Command | `npm run start:prod` |
+
+   | Variable de entorno | Valor |
+   | --- | --- |
+   | `NODE_ENV` | `production` |
+   | `DATABASE_URL` | Cadena de conexión de Neon |
+   | `JWT_SECRET` | Clave larga y propia |
+   | `CORS_ORIGIN` | URL pública del cliente |
+
+   `--include=dev` es necesario porque, con `NODE_ENV=production`, npm omite las dependencias de desarrollo, entre ellas el CLI de Nest que compila el proyecto. Al arrancar, la API aplica la migración `Inicial` sobre la base de Neon. Para cargar los datos de ejemplo se ejecuta el seed desde el equipo local con `DATABASE_URL` apuntando a esa base y `NODE_ENV=production`.
+
+3. **Cliente.** La URL pública de la API se coloca en `frontend-taller-nest-angular/src/environments/environment.ts`. En Render se crea un Static Site conectado al repositorio:
+
+   | Opción | Valor |
+   | --- | --- |
+   | Root Directory | `frontend-taller-nest-angular` |
+   | Build Command | `npm install && npm run build` |
+   | Publish Directory | `dist/album-web/browser` |
+   | Regla de reescritura | `/*` hacia `/index.html` (Rewrite), para que las rutas de Angular funcionen al recargar |
+
+4. **Verificación.** La documentación se prueba en `https://<api>.onrender.com/docs` y el cliente en su URL pública. En el plan gratuito de Render la API se suspende tras un tiempo sin uso, por lo que la primera petición puede tardar cerca de un minuto.
 
 ## Pruebas
 
@@ -354,13 +424,16 @@ Los resultados dependen de los datos existentes: el seed asigna calificaciones, 
 | API | `npm run test:cov` | Pruebas unitarias con cobertura |
 | API | `npm run test:e2e` | Pruebas de extremo a extremo con PostgreSQL |
 | API | `npm run test:e2e -- auth` | Solo el seed de administrador y el flujo E2E de autenticación y roles |
+| API | `npm run test:e2e -- fotos` | Solo la aplicación completa contra la base de `.env`; requiere el seed cargado |
 | Cliente | `npm test` | Pruebas unitarias de componentes, servicios, interceptor y guard |
 
 Las pruebas unitarias de la API comprueban el filtro de errores, los servicios de autenticación, los guards globales, el decorador `@UsuarioActual()` y los permisos de las rutas de autenticación y fotos. Cubren hashes bcrypt, JWT válidos, inválidos y expirados, y respuestas `401` y `403`.
 
 Las E2E de `test/app.e2e-spec.ts` verifican validaciones, CRUD de fotos y álbumes, etiquetas, transacciones y regresiones de filtros, orden y paginación. Las de `test/auth.e2e-spec.ts` usan los módulos reales de autenticación y fotos: comprueban el seed de administrador sin duplicados, registro, correo duplicado, login, perfil sin contraseña, eliminación según el rol, autor asignado al crear y edición permitida solo al autor o a un administrador.
 
-Las E2E usan un esquema temporal con un identificador único que se elimina al terminar; no usan las tablas de desarrollo. Por defecto se conectan a la instalación local de PostgreSQL; se puede elegir otra conexión con `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD` y `TEST_DB_NAME`.
+`test/fotos.e2e-spec.ts` importa `AppModule` completo, aplica `configurarApp()` e inicia sesión como administrador. Comprueba el listado con paginación (`200`), una foto inexistente (`404`), crear sin token (`401`), crear con datos inválidos (`400`) y crear y eliminar una foto con el administrador (`201` y `204`). Usa la base configurada en `.env`, por lo que requiere ejecutar antes `npm run seed`.
+
+Las E2E de `app` y `auth` usan un esquema temporal con un identificador único que se elimina al terminar; no usan las tablas de desarrollo. Por defecto se conectan a la instalación local de PostgreSQL; se puede elegir otra conexión con `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD` y `TEST_DB_NAME`.
 
 La integración también se puede comprobar desde las herramientas de desarrollo del navegador, en la pestaña Red. Después de iniciar sesión, las peticiones llevan la cabecera `Authorization: Bearer ...`, y las respuestas de la API incluyen `Access-Control-Allow-Origin: http://localhost:4200` junto con las cabeceras de helmet, como `X-Content-Type-Options: nosniff`.
 
@@ -380,6 +453,11 @@ La integración también se puede comprobar desde las herramientas de desarrollo
 - Angular, interceptores HTTP: <https://angular.dev/guide/http/interceptors>
 - Angular, guards de rutas: <https://angular.dev/guide/routing/route-guards>
 - MDN, CORS: <https://developer.mozilla.org/es/docs/Web/HTTP/CORS>
+- NestJS, OpenAPI (Swagger): <https://docs.nestjs.com/openapi/introduction>
+- NestJS, pruebas: <https://docs.nestjs.com/fundamentals/testing>
+- TypeORM, migraciones: <https://typeorm.io/>
+- Render, desplegar una aplicación Node: <https://render.com/docs/deploy-node-express-app>
+- Neon, documentación: <https://neon.com/docs>
 
 ## Autor
 
