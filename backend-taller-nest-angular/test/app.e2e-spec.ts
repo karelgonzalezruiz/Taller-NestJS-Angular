@@ -12,7 +12,7 @@ import { Album } from '../src/albumes/entities/album.entity.js';
 import { FotosModule } from '../src/fotos/fotos.module.js';
 import { Foto } from '../src/fotos/entities/foto.entity.js';
 import { Etiqueta } from '../src/fotos/entities/etiqueta.entity.js';
-import { configureApp } from '../src/configure-app.js';
+import { configurarApp } from '../src/app.setup.js';
 import { Rol, Usuario } from '../src/usuarios/entities/usuario.entity.js';
 
 describe('API de fotos y álbumes (PostgreSQL)', () => {
@@ -53,7 +53,7 @@ describe('API de fotos y álbumes (PostgreSQL)', () => {
       req.usuario = { sub: 1, email: 'admin@album.test', rol: Rol.ADMIN };
       next();
     });
-    configureApp(app);
+    configurarApp(app);
     await app.init();
     ds = app.get(DataSource);
   });

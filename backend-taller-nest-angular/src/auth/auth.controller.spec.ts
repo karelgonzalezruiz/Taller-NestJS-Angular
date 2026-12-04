@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { configureApp } from '../configure-app.js';
+import { configurarApp } from '../app.setup.js';
 import { Rol, Usuario } from '../usuarios/entities/usuario.entity.js';
 import { AuthModule } from './auth.module.js';
 
@@ -43,7 +43,7 @@ describe('AuthController', () => {
       )
       .compile();
     app = module.createNestApplication();
-    configureApp(app);
+    configurarApp(app);
     await app.init();
     jwtService = module.get(JwtService);
   });

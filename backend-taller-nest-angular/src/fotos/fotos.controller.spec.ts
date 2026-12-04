@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { AuthModule } from '../auth/auth.module.js';
-import { configureApp } from '../configure-app.js';
+import { configurarApp } from '../app.setup.js';
 import { Rol, Usuario } from '../usuarios/entities/usuario.entity.js';
 import { FotosController } from './fotos.controller.js';
 import { FotosService } from './fotos.service.js';
@@ -44,7 +44,7 @@ describe('Permisos de FotosController', () => {
       )
       .compile();
     app = module.createNestApplication();
-    configureApp(app);
+    configurarApp(app);
     await app.init();
     jwtService = module.get(JwtService);
   });

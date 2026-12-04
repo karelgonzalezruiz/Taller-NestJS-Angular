@@ -10,7 +10,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { Album } from '../src/albumes/entities/album.entity.js';
 import { AuthModule } from '../src/auth/auth.module.js';
-import { configureApp } from '../src/configure-app.js';
+import { configurarApp } from '../src/app.setup.js';
 import { Etiqueta } from '../src/fotos/entities/etiqueta.entity.js';
 import { Foto } from '../src/fotos/entities/foto.entity.js';
 import { FotosModule } from '../src/fotos/fotos.module.js';
@@ -58,7 +58,7 @@ describe('Autenticación y roles con PostgreSQL', () => {
       )
       .compile();
     app = module.createNestApplication();
-    configureApp(app);
+    configurarApp(app);
     await app.init();
     ds = app.get(DataSource);
     await seedAdmin(ds);
