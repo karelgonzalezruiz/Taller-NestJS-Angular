@@ -2,6 +2,8 @@
 
 API REST para gestionar fotos y álbumes, con persistencia en PostgreSQL mediante TypeORM, validación de entradas con DTOs, autenticación JWT y permisos por rol. El proyecto está organizado en módulos, controladores, servicios y entidades, y todas las rutas comienzan con `/api`.
 
+El cliente web que consume esta API está en [`../frontend-taller-nest-angular`](../frontend-taller-nest-angular).
+
 ## Desarrollo del proyecto
 
 El desarrollo comenzó con la API de fotos: se definieron los datos de cada imagen, la conexión a PostgreSQL y las operaciones para crear, listar, consultar, actualizar y eliminar registros. Con ello, las fotos pasaron a guardarse en la base de datos y a conservarse al reiniciar el servidor. Las comprobaciones de este avance están en [Pruebas del backend](Pruebas%20-%20Taller_NestJS-Backend.pdf).
@@ -16,7 +18,9 @@ Luego se completó el CRUD de álbumes con nombres únicos y se incorporó el ma
 
 Después se incorporaron usuarios, registro, inicio de sesión y consulta del perfil autenticado. Las contraseñas se guardan como hashes bcrypt y el login entrega un JWT con el identificador, correo y rol del usuario. Los guards globales comprueban primero la autenticación y después los permisos: las consultas de fotos son públicas, crear y editar exige sesión, y eliminar requiere el rol `admin`. El seed incorpora un administrador de prueba y las pruebas E2E verifican el flujo completo con PostgreSQL.
 
-El avance más reciente relaciona cada foto con su autor. Al crear una foto, la API la asigna al usuario que inició sesión, tomando su identificador del token. La edición quedó reservada al autor de la foto y a los administradores; cualquier otro usuario recibe `403`. Para obtener el usuario autenticado en los controladores se añadió el decorador `@UsuarioActual()`, y las pruebas E2E comprueban estos permisos con PostgreSQL.
+El avance más reciente relaciona cada foto con su autor. Al crear una foto, la API la asigna al usuario que inició sesión, tomando su identificador del token. La edición quedó reservada al autor de la foto y a los administradores; cualquier otro usuario recibe `403`. Para obtener el usuario autenticado en los controladores se añadió el decorador `@UsuarioActual()`, y las pruebas E2E comprueban estos permisos con PostgreSQL. Las pruebas de autenticación, roles y autoría están en [Pruebas de autenticación](Pruebas%20-%20Taller_Autenticacion.pdf).
+
+Por último, la API se preparó para recibir peticiones desde el navegador. `helmet` agrega cabeceras HTTP de protección (`X-Content-Type-Options`, `Strict-Transport-Security`, `Content-Security-Policy`, entre otras) y `enableCors` permite únicamente los orígenes indicados en `CORS_ORIGIN`, que en desarrollo es el cliente Angular en `http://localhost:4200`. También se corrigió el seed, que usaba una imagen de Picsum inexistente (`id/150`).
 
 ## Tecnologías
 
@@ -24,6 +28,7 @@ El avance más reciente relaciona cada foto con su autor. Al crear una foto, la 
 - PostgreSQL, TypeORM y el controlador `pg`.
 - class-validator, class-transformer y @nestjs/mapped-types para validar los DTOs.
 - @nestjs/jwt y bcryptjs para tokens y hashes de contraseñas; @nestjs/config para cargar la configuración desde `.env`.
+- helmet para las cabeceras de seguridad y CORS de Express para el acceso desde el cliente web.
 - ES Modules: las importaciones relativas utilizan la extensión `.js`.
 - Vitest y Supertest para pruebas; Oxlint y Prettier para revisión y formato.
 
@@ -32,7 +37,7 @@ El avance más reciente relaciona cada foto con su autor. Al crear una foto, la 
 La organización del código mantiene separados los módulos, los controladores, los servicios, los DTOs y las entidades:
 
 ```text
-backend/
+backend-taller-nest-angular/
 ├── src/
 │   ├── albumes/
 │   │   ├── dto/                  # CreateAlbumDto y UpdateAlbumDto
@@ -69,7 +74,7 @@ backend/
 │   ├── app.controller.spec.ts
 │   ├── app.service.ts
 │   ├── app.module.ts              # Conexión a PostgreSQL y módulos de la API
-│   ├── main.ts                    # Prefijo /api e inicio del servidor
+│   ├── main.ts                    # helmet, CORS e inicio del servidor
 │   └── seed.ts                    # Datos de ejemplo y administrador
 ├── test/app.e2e-spec.ts
 ├── test/auth.e2e-spec.ts           # Flujo real de autenticación, permisos y autoría
@@ -222,6 +227,7 @@ El listado ya no devuelve un arreglo directamente. Su estructura es:
    | `JWT_SECRET` | Clave para firmar y verificar tokens; es obligatoria |
    | `JWT_EXPIRES_IN` | Duración de los tokens; usa `1h` si se omite |
    | `PORT` | Puerto HTTP; usa `3000` si se omite |
+   | `CORS_ORIGIN` | Orígenes que pueden llamar a la API desde el navegador, separados por comas; usa `http://localhost:4200` si se omite |
 
    `ConfigModule` carga estas variables desde `.env`. La conexión a PostgreSQL sigue definida en `src/app.module.ts`. El archivo `.env` está excluido de Git.
 
