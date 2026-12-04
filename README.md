@@ -14,7 +14,7 @@ localhost:4200                        localhost:3000/api                localhos
 
 ## Desarrollo del proyecto
 
-El desarrollo comenzó por la API. Primero se construyó el CRUD de fotos con PostgreSQL y después se incorporaron los álbumes, las etiquetas, los filtros, la paginación, la validación con DTOs y el manejo de errores. Luego se añadieron usuarios, registro, inicio de sesión con JWT, permisos por rol y la relación de cada foto con su autor. Cada una de estas etapas está descrita en el [README del backend](backend-taller-nest-angular/README.md) y comprobada en los PDF de pruebas que acompañan a ese proyecto.
+El desarrollo comenzó por la API. Primero se construyó el CRUD de fotos con PostgreSQL y después se incorporaron los álbumes, las etiquetas, los filtros, la paginación, la validación con DTOs y el manejo de errores. Luego se añadieron usuarios, registro, inicio de sesión con JWT, permisos por rol y la relación de cada foto con su autor. Cada una de estas etapas está descrita en el [README del backend](backend-taller-nest-angular/README.md).
 
 La etapa más reciente integra la API con un cliente web. Como el cliente se ejecuta en `localhost:4200` y la API en `localhost:3000`, el navegador los trata como orígenes distintos y aplica la política CORS. Por eso la API incorporó `helmet`, que agrega cabeceras HTTP de protección, y `enableCors`, que permite únicamente los orígenes indicados en la variable `CORS_ORIGIN`.
 
@@ -56,8 +56,7 @@ Cada proyecto mantiene su propia configuración, dependencias y pruebas:
 │   ├── test/                      # Pruebas E2E
 │   ├── api.http                   # Peticiones para REST Client
 │   ├── auth.http                  # Registro, login y permisos
-│   ├── .env.example               # Plantilla de configuración
-│   └── Pruebas - *.pdf            # Evidencias de cada etapa
+│   └── .env.example               # Plantilla de configuración
 ├── frontend-taller-nest-angular/
 │   └── src/
 │       ├── app/
@@ -147,9 +146,6 @@ La aplicación queda disponible en `http://localhost:4200` y la API en `http://l
 | Cliente | `npm run build` | Compilación de producción en `dist/album-web` |
 
 La integración también se puede comprobar desde las herramientas de desarrollo del navegador, en la pestaña Red. Después de iniciar sesión, las peticiones llevan la cabecera `Authorization: Bearer ...`, y las respuestas de la API incluyen `Access-Control-Allow-Origin: http://localhost:4200` junto con las cabeceras de helmet, como `X-Content-Type-Options: nosniff`.
-
-Las comprobaciones de cada etapa del backend están en [Pruebas del backend](backend-taller-nest-angular/Pruebas%20-%20Taller_NestJS-Backend.pdf), [Pruebas de relaciones](backend-taller-nest-angular/Pruebas%20-%20Taller_NestJS-Backend-Relaciones.pdf), [Pruebas de CRUD, validación y errores](backend-taller-nest-angular/Pruebas%20-%20Taller_NestJS-Backend-CRUD.pdf) y [Pruebas de autenticación](backend-taller-nest-angular/Pruebas%20-%20Taller_Autenticacion.pdf).
-
 ## Referencias
 
 - NestJS, CORS: <https://docs.nestjs.com/security/cors>
