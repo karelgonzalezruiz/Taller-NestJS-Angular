@@ -31,11 +31,14 @@ const autor = await ds
 
 const azar = <T>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)];
 
+// Picsum no tiene la imagen con id 150, así que se usa la 151
+const imagenPicsum = (i: number) => (i * 10 === 150 ? 151 : i * 10);
+
 for (let i = 1; i <= 20; i++) {
   await ds.getRepository(Foto).save({
     titulo: `Foto ${i}`,
     calificacion: Math.round(Math.random() * 50) / 10,
-    ruta: `https://picsum.photos/id/${i * 10}/600/400`,
+    ruta: `https://picsum.photos/id/${imagenPicsum(i)}/600/400`,
     album: azar(albumes),
     autor,
     etiquetas: [...new Set([azar(etiquetas), azar(etiquetas)])],
