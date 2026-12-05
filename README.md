@@ -337,7 +337,7 @@ La migración `Inicial` crea el tipo `usuarios_rol_enum`, las tablas `usuarios`,
 
 La aplicación se publica con servicios que tienen planes gratuitos: PostgreSQL en Neon, la API como Web Service en Render y el cliente como Static Site en Render, todos a partir de este repositorio.
 
-1. **Base de datos.** En Neon se crea un proyecto con la base `album` y se copia su cadena de conexión, con la forma `postgresql://usuario:clave@ep-xxxx.neon.tech/album?sslmode=require`.
+1. **Base de datos.** En Neon se crea un proyecto y se copia la cadena de conexión de su base, con la forma `postgresql://usuario:clave@ep-xxxx.neon.tech/neondb?sslmode=require`. Para usarla desde el equipo local sin afectar el desarrollo, se guarda junto con `NODE_ENV=production` en `backend-taller-nest-angular/.env.production.local`, archivo que Git ignora.
 
 2. **API.** En Render se crea un Web Service conectado al repositorio con esta configuración:
 
@@ -354,7 +354,7 @@ La aplicación se publica con servicios que tienen planes gratuitos: PostgreSQL 
    | `JWT_SECRET` | Clave larga y propia |
    | `CORS_ORIGIN` | URL pública del cliente |
 
-   `--include=dev` es necesario porque, con `NODE_ENV=production`, npm omite las dependencias de desarrollo, entre ellas el CLI de Nest que compila el proyecto. Al arrancar, la API aplica la migración `Inicial` sobre la base de Neon. Para cargar los datos de ejemplo se ejecuta el seed desde el equipo local con `DATABASE_URL` apuntando a esa base y `NODE_ENV=production`.
+   `--include=dev` es necesario porque, con `NODE_ENV=production`, npm omite las dependencias de desarrollo, entre ellas el CLI de Nest que compila el proyecto. Al arrancar, la API aplica la migración `Inicial` sobre la base de Neon. Para cargar los datos de ejemplo en Neon desde el equipo local, después de `npm run build`, se ejecuta `node --env-file=.env.production.local dist/seed.js`; al usar `NODE_ENV=production`, primero se aplica la migración.
 
 3. **Cliente.** La URL pública de la API se coloca en `frontend-taller-nest-angular/src/environments/environment.ts`. En Render se crea un Static Site conectado al repositorio:
 
