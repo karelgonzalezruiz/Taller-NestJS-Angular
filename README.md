@@ -5,12 +5,25 @@ Aplicación web para gestionar un álbum de fotos, formada por dos proyectos ind
 ```text
 album-web (Angular)  ──HTTP + JWT──▶  album-api (NestJS)  ──TypeORM──▶  PostgreSQL
 localhost:4200                        localhost:3000/api                localhost:5432
+Render (Static Site)                  Render (Web Service)              Neon
 ```
+
+La segunda fila corresponde al equipo local y la tercera a la versión publicada.
 
 | Carpeta | Proyecto | Contenido |
 | --- | --- | --- |
 | [`backend-taller-nest-angular`](backend-taller-nest-angular) | `album-api` | API REST con NestJS, TypeORM y PostgreSQL |
 | [`frontend-taller-nest-angular`](frontend-taller-nest-angular) | `album-web` | Cliente web con Angular |
+
+## Aplicación en línea
+
+| Recurso | Dirección |
+| --- | --- |
+| Cliente web | <https://album-web-c5u9.onrender.com> |
+| Documentación de la API (Swagger) | <https://album-api-n1tk.onrender.com/docs> |
+| API REST | <https://album-api-n1tk.onrender.com/api/fotos> |
+
+Para probar las acciones protegidas se puede crear una cuenta desde `/registro` o ingresar con el administrador de prueba (`admin@album.com` / `Admin12345`), que además puede eliminar fotos. La API usa el plan gratuito de Render y se suspende tras unos minutos sin uso; la primera visita puede tardar cerca de un minuto mientras se reactiva, y el botón **Reintentar** de la galería vuelve a cargar las fotos.
 
 ## Desarrollo del proyecto
 
@@ -365,7 +378,11 @@ La aplicación se publica con servicios que tienen planes gratuitos: PostgreSQL 
    | Publish Directory | `dist/album-web/browser` |
    | Regla de reescritura | `/*` hacia `/index.html` (Rewrite), para que las rutas de Angular funcionen al recargar |
 
-4. **Verificación.** La documentación se prueba en `https://<api>.onrender.com/docs` y el cliente en su URL pública. En el plan gratuito de Render la API se suspende tras un tiempo sin uso, por lo que la primera petición puede tardar cerca de un minuto.
+4. **Conexión entre servicios.** Una vez creado el Static Site, su URL se registra en la variable `CORS_ORIGIN` de la API, sin barra final, para que el navegador permita las peticiones del cliente.
+
+5. **Verificación.** La documentación se prueba en <https://album-api-n1tk.onrender.com/docs> y el cliente en <https://album-web-c5u9.onrender.com>. En el plan gratuito de Render la API se suspende tras un tiempo sin uso, por lo que la primera petición puede tardar cerca de un minuto.
+
+Ambos servicios se vuelven a desplegar automáticamente con cada `push` a `main`, siempre que el cambio afecte a su carpeta (Root Directory).
 
 ## Pruebas
 
@@ -446,6 +463,10 @@ La integración también se puede comprobar desde las herramientas de desarrollo
 | API | `npm run format` | Aplica Prettier a `src` y `test` |
 | Cliente | `npm run build` | Compilación de producción en `dist/album-web` |
 
+## Evidencias
+
+Las capturas de las pruebas manuales se reúnen en [`Pruebas - Taller_NestJS-Angular.pdf`](Pruebas%20-%20Taller_NestJS-Angular.pdf). La primera parte recorre la aplicación en el equipo local: galería, registro, búsqueda, permisos de calificación y eliminación, login con errores, paginación y creación de fotos. La segunda repite esas comprobaciones sobre la versión publicada en Render con la base de Neon.
+
 ## Referencias
 
 - NestJS, CORS: <https://docs.nestjs.com/security/cors>
@@ -461,4 +482,4 @@ La integración también se puede comprobar desde las herramientas de desarrollo
 
 ## Autor
 
-Proyecto desarrollado como práctica de NestJS, Angular y PostgreSQL.
+Karel Gonzalez. Taller de NestJS y Angular de la asignatura Desarrollo de Aplicaciones Web.
